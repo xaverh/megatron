@@ -387,6 +387,9 @@
           <option value="rigatoni">Rigatoni</option>
           <option value="angel">Angel hair / Capellini</option>
         </optgroup>
+        <optgroup label="Japanese & Asian">
+          <option value="hakubaku-ramen">Hakubaku organic ramen</option>
+        </optgroup>
         <optgroup label="Custom">
           <option value="manual">Manual</option>
         </optgroup>
@@ -582,7 +585,7 @@
           <li><code>c_p = 1.8 J/g·K</code>, <code>ΔT_p = 70 K</code></li>
           <li><code>P_eff</code> — 650&nbsp;W on the LG (1000&nbsp;W rating), 585&nbsp;W on the AEG (900&nbsp;W rating). ~65% coupling in a deep cooker.</li>
           <li><code>γ = 0.29</code> ordinary, <code>0.66</code> bronze</li>
-          <li><code>t_die</code> bronze: <code>max(0, 5.31 + 0.58·(t_pkg − 11))</code> (284&nbsp;g / 902&nbsp;ml Spaghetti al Bronzo → 18:20; 250&nbsp;g / 834&nbsp;ml Spaghettoni → 19:40; 154&nbsp;g / 617&nbsp;ml → 17:20)</li>
+          <li><code>t_die</code> bronze: <code>max(0, 5.31 + 0.58·(t_pkg − 11))</code> (284&nbsp;g / 902&nbsp;ml Spaghetti al Bronzo → 18:20; 154&nbsp;g / 617&nbsp;ml → 17:20; 224&nbsp;g / 782&nbsp;ml Spaghettoni → 19:30; 250&nbsp;g / 834&nbsp;ml Spaghettoni → 19:40; 300&nbsp;g / 934&nbsp;ml Spaghettoni → 20:00)</li>
           <li><code>t_die</code> ordinary: <code>max(0, 1.11·(t_pkg − 8))</code> — longer box numbers need more still-cooker lag (333&nbsp;g / 1&nbsp;l / 8:00 → 14:00; 250&nbsp;g / 834&nbsp;ml Barilla Spaghetti 10:00 → 17:00)</li>
         </ul>
         Result rounded to the nearest 10&nbsp;s.
@@ -841,7 +844,8 @@
         'farfalle': { note: 'Package 11:00', pkg: 11, bronze: false },
         'macaroni': { note: 'Package 8:00', pkg: 8, bronze: false },
         'rigatoni': { note: 'Package 12:00', pkg: 12, bronze: false },
-        'angel': { note: 'Package 4:00', pkg: 4, bronze: false }
+        'angel': { note: 'Package 4:00', pkg: 4, bronze: false },
+        'hakubaku-ramen': { note: 'Package 4:00 · alkaline · no salt', pkg: 4, bronze: false, noSalt: true }
       },
       fmtTime(min) {
         const secs = Math.max(0, Math.round((min * 60) / 10) * 10)
@@ -1069,10 +1073,10 @@
         this.el('unit-grain').textContent = 'g dry'
         this.el('lbl-grain-slider').textContent = 'Pasta'
         this.el('lbl-salt').textContent = 'Salt'
-        this.el('unit-salt').textContent = 'g ≈ 9 g/L'
+        this.el('unit-salt').textContent = pasta.noSalt ? 'none — already in the noodles' : 'g ≈ 9 g/L'
         this.el('out-pasta').textContent = this.fmtNum(pastaG)
         this.el('out-water').textContent = String(Math.round(waterMl))
-        this.el('out-salt').textContent = this.fmtNum(Math.round(waterMl * 0.009 * 10) / 10)
+        this.el('out-salt').textContent = pasta.noSalt ? '0' : this.fmtNum(Math.round(waterMl * 0.009 * 10) / 10)
         this.el('out-mult').textContent = this.fmtNum(pastaG) + ' g'
         this.el('water-link').textContent = this.linkedWater ? 'linked' : 'custom'
         this.el('grain-note').textContent = 'Stops at 83 · 125 · 166 · 250 · 333 g. Max fill is 333 g. Moving pasta resets water to the linked curve.'
