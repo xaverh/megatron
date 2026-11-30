@@ -400,6 +400,7 @@
           <option value="jasmine" selected>Deer Brand Extra Fancy Jasmine (Thailand)</option>
           <option value="koshihikari">Shiro Koshihikari Sushi Rice</option>
           <option value="basmati">Daawat Extra Long Basmati</option>
+          <option value="baldo">Duru Baldo Pirinç</option>
         </optgroup>
         <optgroup label="Other white">
           <option value="longgrain">Long-grain white</option>
@@ -604,7 +605,7 @@
           <li><code>t_heat = (V·c_w·ΔT_w) / P_eff</code> with the selected microwave’s P_eff</li>
           <li><code>γ = 0.22</code> — steam under the lid already cooks during heat-up</li>
           <li><code>t_bulk = 0.35·(n−1)²</code> min, <code>n = m_rice / 150 g</code> — crowding in the 1.7&nbsp;l cooker</li>
-          <li>Water follows the manual cup table (1→1.5, 2→3, 3→4) times a variety factor: jasmine 1.00 · basmati 1.08 · koshihikari 0.78</li>
+          <li>Water follows the manual cup table (1→1.5, 2→3, 3→4) times a variety factor: jasmine 0.92 · basmati 1.08 · koshihikari 0.78 · baldo 0.90</li>
         </ul>
         Result rounded to the nearest 10&nbsp;s. Then rest lid-on.
         <p style="margin-top:.7rem" id="rice-breakdown"></p>
@@ -715,7 +716,7 @@
           name: 'Deer Brand Extra Fancy Jasmine',
           note: 'Thai jasmine · rinse twice · no soak · lid on · rest 5 min',
           gel: 8.5,
-          waterFactor: 1.00,
+          waterFactor: 0.92,
           saltPer150: 1,
           rest: 5
         },
@@ -734,6 +735,14 @@
           waterFactor: 1.08,
           saltPer150: 1,
           rest: 8
+        },
+        baldo: {
+          name: 'Duru Baldo Pirinç',
+          note: 'Turkish pilav grain · rinse until clear · soak 10 min · drain · rest 10 min',
+          gel: 12.0,
+          waterFactor: 0.90,
+          saltPer150: 1,
+          rest: 10
         },
         longgrain: {
           name: 'Long-grain white',
@@ -845,7 +854,7 @@
         'macaroni': { note: 'Package 8:00', pkg: 8, bronze: false },
         'rigatoni': { note: 'Package 12:00', pkg: 12, bronze: false },
         'angel': { note: 'Package 4:00', pkg: 4, bronze: false },
-        'hakubaku-ramen': { note: 'Package 4:00 · alkaline · no salt', pkg: 4, bronze: false, noSalt: true }
+        'hakubaku-ramen': { note: 'Package 4:00 · alkaline · no salt · less water · +2:00 lag', pkg: 4, bronze: false, noSalt: true, waterFactor: 0.85, lag: 2.0 }
       },
       fmtTime(min) {
         const secs = Math.max(0, Math.round((min * 60) / 10) * 10)
@@ -917,7 +926,8 @@
         const die = pasta.bronze
           ? Math.max(0, 5.31 + 0.58 * (pasta.pkg - 11))
           : Math.max(0, 1.11 * (pasta.pkg - 8))
-        return { ad, load, tHeat, die, t: ad + load + die }
+        const lag = pasta.lag || 0
+        return { ad, load, tHeat, die, t: ad + load + die + lag }
       },
       peff() { return this.microwaves[this.microwave].peff },
       mw() { return this.microwaves[this.microwave] },
@@ -1058,11 +1068,12 @@
             'Al dente used in the model: ' + this.fmtTime(this.alDente(pkg)) + ' (package − 1:00, floor 75%).'
         }
         const pastaG = Number(this.el('pasta-g').value)
+        const pasta = this.currentPasta()
         if (this.linkedWater) {
-          this.el('water-ml').value = String(Math.round(this.waterForPasta(pastaG)))
+          const factor = pasta.waterFactor || 1
+          this.el('water-ml').value = String(Math.round(this.waterForPasta(pastaG) * factor))
         }
         const waterMl = Number(this.el('water-ml').value)
-        const pasta = this.currentPasta()
         const x = this.compute(pastaG, waterMl, pasta)
         this.el('eyebrow').textContent = 'Microwave Pasta Cooker'
         this.el('subtitle').textContent = this.mw().name + ' · ' + this.mw().watts + ' W microwave mode · pasta 83–333 g · water linked by a non-linear curve, then adjustable · times in 10 s steps'
@@ -1080,7 +1091,9 @@
         this.el('out-mult').textContent = this.fmtNum(pastaG) + ' g'
         this.el('water-link').textContent = this.linkedWater ? 'linked' : 'custom'
         this.el('grain-note').textContent = 'Stops at 83 · 125 · 166 · 250 · 333 g. Max fill is 333 g. Moving pasta resets water to the linked curve.'
-        this.el('water-note').textContent = 'Linked anchors: 83 g → 333 ml · 166 g → 666 ml · 333 g → 1000 ml. Drag water off the curve for a custom volume.'
+        this.el('water-note').textContent = pasta.waterFactor
+          ? 'Linked anchors cut to ' + Math.round(pasta.waterFactor * 100) + '% for these noodles. Drag water off the curve for a custom volume.'
+          : 'Linked anchors: 83 g → 333 ml · 166 g → 666 ml · 333 g → 1000 ml. Drag water off the curve for a custom volume.'
         this.el('breakdown').textContent =
           't_ad ' + this.fmtTime(x.ad) +
           '  +  (1-γ)t_heat ' + this.fmtTime(x.load) +
