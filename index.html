@@ -102,17 +102,26 @@
     .mw-switch { margin-top: 0.55rem; }
     .mode-pasta .rice-only,
     .mode-pasta .veg-only,
-    .mode-pasta .combi-only { display: none; }
+    .mode-pasta .combi-only,
+    .mode-pasta .potato-only { display: none; }
     .mode-rice .pasta-only,
     .mode-rice .veg-only,
-    .mode-rice .combi-only { display: none; }
+    .mode-rice .combi-only,
+    .mode-rice .potato-only { display: none; }
     .mode-veg .pasta-only,
     .mode-veg .rice-only,
-    .mode-veg .combi-only { display: none; }
+    .mode-veg .combi-only,
+    .mode-veg .potato-only { display: none; }
     .mode-combi .pasta-only,
     .mode-combi .rice-only,
     .mode-combi .veg-only,
-    .mode-combi .need-water { display: none; }
+    .mode-combi .need-water,
+    .mode-combi .potato-only { display: none; }
+    .mode-potato .pasta-only,
+    .mode-potato .rice-only,
+    .mode-potato .veg-only,
+    .mode-potato .combi-only,
+    .mode-potato .need-water { display: none; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -354,6 +363,7 @@
         <button type="button" id="mode-pasta" class="on">Pasta</button>
         <button type="button" id="mode-rice">Rice</button>
         <button type="button" id="mode-veg">Vegetables</button>
+        <button type="button" id="mode-potato">Potatoes</button>
         <button type="button" id="mode-combi">Co-1 · Co-2 · Co-3</button>
       </div>
       <div class="mode-switch mw-switch">
@@ -413,6 +423,11 @@
           <option value="brown-basmati">Brown basmati</option>
           <option value="brown-short">Brown short-grain</option>
         </optgroup>
+      </select>
+      <label class="field potato-only" for="potato">Potato</label>
+      <select id="potato" class="potato-only">
+        <option value="big" selected>Big potatoes (~250 g)</option>
+        <option value="drillinge">Drillinge (small, ~30 g)</option>
       </select>
       <label class="field veg-only" for="veg">Vegetable</label>
       <select id="veg" class="veg-only">
@@ -559,6 +574,17 @@
         <li><strong>Water</strong> — Only the shown splash. The vegetables steam in their own moisture plus that film of water.</li>
         <li id="howto-veg-power"><strong>High</strong> — Covered, full microwave power. No grill. Stir or shake halfway on portions over 250&nbsp;g.</li>
         <li><strong>Stop early</strong> — Crisp-tender. Rest 1&nbsp;min covered, then uncover so they do not keep cooking.</li>
+      </ol>
+    </div>
+
+    <div class="card howto potato-only">
+      <h2>How to use the Potato Bay bag</h2>
+      <ol>
+        <li><strong>Wash</strong> — Scrub the potatoes. No oil, no foil. The bag is microwave-only.</li>
+        <li><strong>Load</strong> — 1–4 big potatoes, or a layer of Drillinge. Close the flap. The bag must rotate freely on the turntable.</li>
+        <li><strong>Not on HIGH</strong> — The bag forbids full power. Use about 800&nbsp;W (power level 8 on the LG, medium-high on the AEG). Never more than 4&nbsp;minutes in one go.</li>
+        <li><strong>Bursts</strong> — Run the shown bursts. Turn the bag over between them if the cavity has no turntable. Check with a skewer; add 1-minute bursts if the centre is still firm.</li>
+        <li><strong>Rest</strong> — Leave the bag closed for the shown rest. Then open carefully — the bag and the potatoes are hot.</li>
       </ol>
     </div>
 
@@ -802,6 +828,20 @@
         }
       },
       vegStops: [100, 200, 250, 350, 500],
+      potatoes: {
+        big: {
+          name: 'Big potatoes',
+          note: 'Bag holds 1–4 · ~250 g each · not on HIGH · max 4 min bursts',
+          min: 1, max: 4, def: 2, stops: [1, 2, 3, 4],
+          base: 7, per: 2.0, rest: 3
+        },
+        drillinge: {
+          name: 'Drillinge',
+          note: 'Small German potatoes · ~30 g · up to ~4 cm · faster because the diameter is small',
+          min: 6, max: 16, def: 10, stops: [6, 8, 10, 12, 16],
+          base: 4.5, per: 0.18, rest: 2
+        }
+      },
       vegWaterStops: [20, 30, 45, 60, 80],
       veggies: {
         spinach: { note: 'Trim stems · pile loosely · uncover as soon as wilted', t250: 2.0, waterPer250: 20, prep: 'loose leaves' },
@@ -890,6 +930,9 @@
       },
       currentVeg() {
         return this.veggies[this.el('veg').value] || this.veggies.asparagus
+      },
+      currentPotato() {
+        return this.potatoes[this.el('potato').value] || this.potatoes.big
       },
       currentCombi() {
         return this.combis[this.el('combi').value] || this.combis.chicken
@@ -1000,8 +1043,9 @@
         app.classList.toggle('mode-pasta', mode === 'pasta')
         app.classList.toggle('mode-rice', mode === 'rice')
         app.classList.toggle('mode-veg', mode === 'veg')
+        app.classList.toggle('mode-potato', mode === 'potato')
         app.classList.toggle('mode-combi', mode === 'combi')
-        ;['pasta', 'rice', 'veg', 'combi'].forEach(m => {
+        ;['pasta', 'rice', 'veg', 'potato', 'combi'].forEach(m => {
           this.el('mode-' + m).classList.toggle('on', mode === m)
         })
         const grain = this.el('pasta-g')
@@ -1023,6 +1067,12 @@
           })
           this.buildTicks('water-ticks', this.vegWaterStops, 10, 100, ' ml', w => {
             water.value = String(w); this.linkedWater = false; this.update()
+          })
+        } else if (mode === 'potato') {
+          const p = this.currentPotato()
+          grain.min = p.min; grain.max = p.max; grain.step = 1; grain.value = String(p.def)
+          this.buildTicks('pasta-ticks', p.stops, p.min, p.max, '', g => {
+            grain.value = String(g); this.update()
           })
         } else if (mode === 'combi') {
           const item = this.currentCombi()
@@ -1052,6 +1102,10 @@
         }
         if (this.mode === 'veg') {
           this.updateVeg()
+          return
+        }
+        if (this.mode === 'potato') {
+          this.updatePotato()
           return
         }
         if (this.mode === 'combi') {
@@ -1180,6 +1234,40 @@
           tick.classList.toggle('active', Math.abs(Number(tick.dataset.stop) - waterMl) < 6)
         })
       },
+      updatePotato() {
+        const n = Number(this.el('pasta-g').value)
+        const p = this.currentPotato()
+        const t = p.base + p.per * Math.max(0, n - (p.min === 1 ? 1 : 6))
+        const bursts = []
+        let left = t
+        while (left > 0.05) {
+          const chunk = Math.min(4, left)
+          bursts.push(this.fmtTime(chunk))
+          left -= chunk
+        }
+        this.el('eyebrow').textContent = 'Potato Bay bag'
+        this.el('subtitle').textContent = this.mw().name + ' · not on HIGH · ~800 W · max 4 min bursts · bag must rotate freely'
+        this.el('pasta-note').textContent = p.note
+        this.el('out-time').textContent = this.fmtTime(t)
+        this.el('out-time-unit').textContent = 'total · bursts ' + bursts.join(' + ')
+        this.el('lbl-grain').textContent = p.name
+        this.el('unit-grain').textContent = p.min === 1 ? 'pieces' : 'pieces'
+        this.el('lbl-grain-slider').textContent = p.name
+        this.el('lbl-salt').textContent = 'Power'
+        this.el('unit-salt').textContent = 'not HIGH · ~800 W'
+        this.el('out-pasta').textContent = String(Math.round(n))
+        this.el('out-water').textContent = '—'
+        this.el('out-salt').textContent = '~800'
+        this.el('out-mult').textContent = Math.round(n) + (n === 1 ? ' piece' : ' pieces')
+        this.el('grain-note').textContent = p.min === 1
+          ? 'Bag holds 1–4 big potatoes. Close the flap. Check after each burst; add 1-min bursts if the centre is still firm.'
+          : 'Drillinge are small (20–40 g, up to ~4 cm). A layer fits in the bag. Check early — small diameter cooks fast.'
+        this.el('breakdown').textContent =
+          'Total ' + this.fmtTime(t) + ' at ~800 W, split into ≤4 min bursts: ' + bursts.join(' · ') + '. Rest ' + p.rest + ' min in the closed bag.'
+        document.querySelectorAll('#pasta-ticks .tick').forEach(tick => {
+          tick.classList.toggle('active', Math.abs(Number(tick.dataset.stop) - n) < 0.5)
+        })
+      },
       updateCombi() {
         const item = this.currentCombi()
         const g = Number(this.el('pasta-g').value)
@@ -1260,7 +1348,9 @@
       cooker.el('mode-pasta').addEventListener('click', () => cooker.setMode('pasta'))
       cooker.el('mode-rice').addEventListener('click', () => cooker.setMode('rice'))
       cooker.el('mode-veg').addEventListener('click', () => cooker.setMode('veg'))
+      cooker.el('mode-potato').addEventListener('click', () => cooker.setMode('potato'))
       cooker.el('mode-combi').addEventListener('click', () => cooker.setMode('combi'))
+      cooker.el('potato').addEventListener('change', () => cooker.setMode('potato'))
       cooker.el('mw-lg').addEventListener('click', () => cooker.setMicrowave('lg'))
       cooker.el('mw-aeg').addEventListener('click', () => cooker.setMicrowave('aeg'))
       cooker.el('rice').addEventListener('change', () => {
